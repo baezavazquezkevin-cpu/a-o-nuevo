@@ -1,0 +1,1073 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>¡Feliz Año Nuevo 2027!</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #02040a;
+      font-family: 'Inter', sans-serif;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: crosshair;
+    }
+
+    /* Botón inicial elegante con brillo sutil */
+    .start-btn {
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.22), rgba(217, 119, 6, 0.14));
+      border: 1px solid rgba(251, 191, 36, 0.55);
+      box-shadow: 0 0 30px rgba(251, 191, 36, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      transition: transform 0.2s ease, box-shadow 0.25s ease, background 0.25s ease;
+    }
+
+    .start-btn:hover {
+      transform: scale(1.04);
+      box-shadow: 0 0 42px rgba(251, 191, 36, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+      background: linear-gradient(135deg, rgba(251, 191, 36, 0.32), rgba(217, 119, 6, 0.22));
+    }
+
+    .start-btn:active {
+      transform: scale(0.97);
+    }
+
+    /* Controles flotantes discretos */
+    .hud-btn {
+      background: rgba(15, 23, 42, 0.45);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: background 0.2s ease, transform 0.15s ease, border-color 0.2s ease;
+    }
+
+    .hud-btn:hover {
+      background: rgba(30, 41, 59, 0.72);
+      border-color: rgba(251, 191, 36, 0.5);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.92);
+    }
+
+    @keyframes pulseSoft {
+      0%, 100% { opacity: 0.7; }
+      50% { opacity: 1; }
+    }
+
+    .pulse-soft {
+      animation: pulseSoft 2.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="relative w-full h-full bg-[#02040a] text-white">
+
+  <!-- Lienzo principal en pantalla completa -->
+  <canvas id="scene"></canvas>
+
+  <!-- Capa inicial para desbloquear Web Audio API -->
+  <div id="startOverlay" class="fixed inset-0 z-20 flex flex-col items-center justify-center bg-[#02040a]/45 backdrop-blur-[2px] transition-opacity duration-700 px-6 text-center">
+    <button id="startBtn" class="start-btn px-9 py-4 rounded-full text-amber-100 font-semibold text-lg sm:text-xl tracking-wide cursor-pointer">
+      Iniciar 2027
+    </button>
+    <p class="pulse-soft mt-4 text-xs sm:text-sm text-slate-300/85 tracking-wide">
+      Toca para activar el sonido
+    </p>
+  </div>
+
+  <!-- Controles superiores derechos (visibles al iniciar) -->
+  <div id="hudControls" class="fixed top-4 right-4 z-10 flex items-center gap-2.5 opacity-0 pointer-events-none transition-opacity duration-500">
+    <!-- Botón silenciar / activar sonido -->
+    <button id="muteBtn" aria-label="Silenciar o activar sonido" title="Sonido" class="hud-btn p-2.5 rounded-full text-slate-100 cursor-pointer flex items-center justify-center">
+      <svg id="iconSoundOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07"></path>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M19.07 4.93a10 10 0 010 14.14"></path>
+      </svg>
+      <svg id="iconSoundOff" class="w-5 h-5 hidden text-amber-300" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5z"></path>
+        <path stroke-linecap="round" stroke-linejoin="round" d="M23 9l-6 6M17 9l6 6"></path>
+      </svg>
+    </button>
+
+    <!-- Botón repetir animación -->
+    <button id="replayBtn" aria-label="Repetir animación" title="Repetir" class="hud-btn p-2.5 rounded-full text-slate-100 cursor-pointer flex items-center justify-center">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Sugerencia discreta al final para interactividad -->
+  <div id="tapHint" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-10 text-[11px] sm:text-xs text-slate-200/70 tracking-wide opacity-0 transition-opacity duration-700 pointer-events-none whitespace-nowrap">
+    Toca el cielo para lanzar más fuegos artificiales
+  </div>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. SINTETIZADOR DE SONIDO (WEB AUDIO API PURO, SIN MP3)
+      // ============================================================
+      class FireworksAudio {
+        constructor() {
+          this.ctx = null;
+          this.masterGain = null;
+          this.noiseBuffer = null;
+          this.muted = false;
+        }
+
+        // Inicializa o reanuda el AudioContext en la interacción del usuario
+        init() {
+          try {
+            if (!this.ctx) {
+              const AudioCtx = window.AudioContext || window.webkitAudioContext;
+              this.ctx = new AudioCtx();
+              this.masterGain = this.ctx.createGain();
+              this.masterGain.gain.value = this.muted ? 0 : 0.72;
+              this.masterGain.connect(this.ctx.destination);
+              this.noiseBuffer = this.createNoiseBuffer(2.5);
+            }
+            if (this.ctx.state === 'suspended') {
+              this.ctx.resume();
+            }
+          } catch (e) {
+            console.warn('Web Audio API no disponible:', e);
+          }
+        }
+
+        setMuted(muted) {
+          this.muted = muted;
+          if (this.masterGain && this.ctx) {
+            this.masterGain.gain.setTargetAtTime(muted ? 0 : 0.72, this.ctx.currentTime, 0.03);
+          }
+        }
+
+        createNoiseBuffer(seconds) {
+          const sampleRate = this.ctx.sampleRate;
+          const length = Math.floor(sampleRate * seconds);
+          const buffer = this.ctx.createBuffer(1, length, sampleRate);
+          const data = buffer.getChannelData(0);
+          for (let i = 0; i < length; i++) {
+            data[i] = Math.random() * 2 - 1;
+          }
+          return buffer;
+        }
+
+        // Campanita cristalina suave para la cuenta regresiva (3, 2, 1)
+        playCountdownChime(step) {
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          const freqs = { 3: 523.25, 2: 659.25, 1: 783.99 };
+          const baseFreq = freqs[step] || 523.25;
+
+          const osc = this.ctx.createOscillator();
+          const overtone = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(baseFreq, now);
+
+          overtone.type = 'triangle';
+          overtone.frequency.setValueAtTime(baseFreq * 2, now);
+
+          const overGain = this.ctx.createGain();
+          overGain.gain.setValueAtTime(0.18, now);
+          overGain.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+          gain.gain.setValueAtTime(0.001, now);
+          gain.gain.linearRampToValueAtTime(0.24, now + 0.015);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + 0.85);
+
+          osc.connect(gain);
+          overtone.connect(overGain);
+          overGain.connect(gain);
+          gain.connect(this.masterGain);
+
+          osc.start(now);
+          overtone.start(now);
+          osc.stop(now + 0.9);
+          overtone.stop(now + 0.6);
+        }
+
+        // Silbido / whoosh ascendente al lanzar un cohete
+        playLaunch(duration = 1.0, volume = 0.2) {
+          if (!this.ctx || this.muted || !this.noiseBuffer) return;
+          const now = this.ctx.currentTime;
+
+          // Ruido filtrado ascendente
+          const noise = this.ctx.createBufferSource();
+          noise.buffer = this.noiseBuffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'bandpass';
+          filter.frequency.setValueAtTime(420, now);
+          filter.frequency.exponentialRampToValueAtTime(2200, now + duration);
+          filter.Q.value = 3.2;
+
+          const nGain = this.ctx.createGain();
+          nGain.gain.setValueAtTime(0.001, now);
+          nGain.gain.linearRampToValueAtTime(volume, now + 0.12);
+          nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          noise.connect(filter);
+          filter.connect(nGain);
+          nGain.connect(this.masterGain);
+          noise.start(now);
+          noise.stop(now + duration + 0.05);
+
+          // Tono silbido sutil
+          const osc = this.ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(340, now);
+          osc.frequency.exponentialRampToValueAtTime(1250, now + duration);
+
+          const oGain = this.ctx.createGain();
+          oGain.gain.setValueAtTime(0.001, now);
+          oGain.gain.linearRampToValueAtTime(volume * 0.25, now + 0.1);
+          oGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+          osc.connect(oGain);
+          oGain.connect(this.masterGain);
+          osc.start(now);
+          osc.stop(now + duration + 0.05);
+        }
+
+        // Explosión de fuego artificial con ruido filtrado paso bajo
+        playExplosion(size = 1.0) {
+          if (!this.ctx || this.muted || !this.noiseBuffer) return;
+          const now = this.ctx.currentTime;
+          const dur = 0.95 + size * 0.95;
+
+          const src = this.ctx.createBufferSource();
+          src.buffer = this.noiseBuffer;
+
+          const filter = this.ctx.createBiquadFilter();
+          filter.type = 'lowpass';
+          const startFreq = 900 + size * 900 + Math.random() * 400;
+          filter.frequency.setValueAtTime(startFreq, now);
+          filter.frequency.exponentialRampToValueAtTime(95, now + dur);
+
+          const gain = this.ctx.createGain();
+          const peak = Math.min(0.65, 0.26 * size);
+          gain.gain.setValueAtTime(peak, now);
+          gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+
+          src.connect(filter);
+          filter.connect(gain);
+          gain.connect(this.masterGain);
+          src.start(now);
+          src.stop(now + dur + 0.05);
+
+          // Golpe grave corto (thump)
+          const sub = this.ctx.createOscillator();
+          sub.type = 'sine';
+          sub.frequency.setValueAtTime(120 + Math.random() * 25, now);
+          sub.frequency.exponentialRampToValueAtTime(34, now + 0.26);
+
+          const subGain = this.ctx.createGain();
+          subGain.gain.setValueAtTime(peak * 0.55, now);
+          subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.3);
+
+          sub.connect(subGain);
+          subGain.connect(this.masterGain);
+          sub.start(now);
+          sub.stop(now + 0.32);
+        }
+
+        // Crepitar brillante para la lluvia dorada
+        playCrackle(count = 10, spreadSec = 1.4) {
+          if (!this.ctx || this.muted || !this.noiseBuffer) return;
+          const base = this.ctx.currentTime;
+          for (let i = 0; i < count; i++) {
+            const t = base + 0.1 + Math.random() * spreadSec;
+            const src = this.ctx.createBufferSource();
+            src.buffer = this.noiseBuffer;
+
+            const filter = this.ctx.createBiquadFilter();
+            filter.type = 'highpass';
+            filter.frequency.value = 2600 + Math.random() * 2200;
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.04 + Math.random() * 0.05, t);
+            gain.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+
+            src.connect(filter);
+            filter.connect(gain);
+            gain.connect(this.masterGain);
+            src.start(t);
+            src.stop(t + 0.06);
+          }
+        }
+
+        // Acorde triunfal suave cuando aparecen "2027" y "¡FELIZ AÑO NUEVO!"
+        playCelebrationChord() {
+          if (!this.ctx || this.muted) return;
+          const now = this.ctx.currentTime;
+          // Acorde Cmaj9 brillante y cálido
+          const notes = [261.63, 329.63, 392.00, 493.88, 587.33];
+
+          notes.forEach((freq, i) => {
+            const osc = this.ctx.createOscillator();
+            osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+            osc.frequency.setValueAtTime(freq, now + i * 0.06);
+
+            const gain = this.ctx.createGain();
+            gain.gain.setValueAtTime(0.001, now + i * 0.06);
+            gain.gain.linearRampToValueAtTime(0.095, now + i * 0.06 + 0.14);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 2.8);
+
+            osc.connect(gain);
+            gain.connect(this.masterGain);
+
+            osc.start(now + i * 0.06);
+            osc.stop(now + 2.9);
+          });
+        }
+      }
+
+      const audio = new FireworksAudio();
+
+      // ============================================================
+      // 2. CONFIGURACIÓN DEL CANVAS Y ESCENA
+      // ============================================================
+      const canvas = document.getElementById('scene');
+      const ctx = canvas.getContext('2d');
+
+      // Canvas fuera de pantalla para capturar el cielo y reflejarlo en el agua
+      const reflectCanvas = document.createElement('canvas');
+      const reflectCtx = reflectCanvas.getContext('2d');
+
+      // Canvas fuera de pantalla para muestrear píxeles de texto (3,2,1,2027,mensaje)
+      const textSampleCanvas = document.createElement('canvas');
+      const textSampleCtx = textSampleCanvas.getContext('2d');
+
+      let W = 0;
+      let H = 0;
+      let DPR = 1;
+      let horizonY = 0;
+      let waterH = 0;
+
+      // Elementos procedurales del fondo
+      let stars = [];
+      let buildings = [];
+      let bridgeLights = [];
+
+      // Estado de partículas y animación
+      let rockets = [];
+      let sparks = [];
+      let textParticles = [];
+      let flashAlpha = 0;
+      let flashColor = '#fff3c4';
+
+      // Control de línea de tiempo
+      let started = false;
+      let timelineTime = 0;
+      let lastFrameTime = 0;
+      let eventFlags = {};
+      let ambientTimer = 0;
+
+      // Paleta de fuegos artificiales
+      const PALETTES = [
+        ['#fde68a', '#f59e0b', '#ffffff'], // Oro cálido
+        ['#67e8f9', '#06b6d4', '#e0f2fe'], // Cian brillante
+        ['#f9a8d4', '#ec4899', '#fdf2f8'], // Magenta
+        ['#c4b5fd', '#8b5cf6', '#f5f3ff'], // Violeta
+        ['#6ee7b7', '#10b981', '#ecfdf5']  // Esmeralda
+      ];
+
+      function resize() {
+        DPR = Math.min(window.devicePixelRatio || 1, 2);
+        W = window.innerWidth;
+        H = window.innerHeight;
+
+        canvas.width = Math.floor(W * DPR);
+        canvas.height = Math.floor(H * DPR);
+        canvas.style.width = `${W}px`;
+        canvas.style.height = `${H}px`;
+        ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+        // El agua ocupa el 22% inferior de la pantalla
+        waterH = Math.round(H * 0.22);
+        horizonY = H - waterH;
+
+        // Canvas de reflejo a resolución eficiente para rendimiento fluido
+        reflectCanvas.width = Math.max(1, Math.floor(W * 0.5));
+        reflectCanvas.height = Math.max(1, Math.floor(horizonY * 0.5));
+
+        generateScenery();
+      }
+
+      function generateScenery() {
+        // Estrellas parpadeantes
+        stars = [];
+        const starCount = Math.min(180, Math.floor((W * horizonY) / 4800));
+        for (let i = 0; i < starCount; i++) {
+          stars.push({
+            x: Math.random() * W,
+            y: Math.random() * (horizonY * 0.9),
+            r: Math.random() * 1.4 + 0.35,
+            phase: Math.random() * Math.PI * 2,
+            speed: Math.random() * 1.8 + 0.7
+          });
+        }
+
+        // Silueta de ciudad lejana con ventanas encendidas
+        buildings = [];
+        let x = 0;
+        while (x < W) {
+          const bw = 22 + Math.random() * 44;
+          const bh = 22 + Math.random() * (horizonY * 0.13);
+          const windows = [];
+          const cols = Math.floor(bw / 8);
+          const rows = Math.floor(bh / 10);
+          for (let r = 1; r < rows; r++) {
+            for (let c = 0; c < cols; c++) {
+              if (Math.random() < 0.28) {
+                windows.push({
+                  wx: c * 8 + 4,
+                  wy: r * 10 + 3,
+                  color: Math.random() < 0.75 ? 'rgba(253, 224, 71, 0.72)' : 'rgba(186, 230, 253, 0.65)'
+                });
+              }
+            }
+          }
+          buildings.push({ x, w: bw + 1, h: bh, windows });
+          x += bw + Math.random() * 6;
+        }
+
+        // Luces doradas del puente colgante
+        bridgeLights = [];
+        const deckY = horizonY - Math.max(12, H * 0.025);
+        const tower1X = W * 0.26;
+        const tower2X = W * 0.74;
+        const towerH = Math.min(130, Math.max(62, H * 0.15));
+        const towerTopY = deckY - towerH;
+
+        const addCableLights = (x0, y0, x1, y1, sag, count) => {
+          for (let i = 0; i <= count; i++) {
+            const t = i / count;
+            const px = x0 + (x1 - x0) * t;
+            const curve = 4 * t * (1 - t); // parábola
+            const py = y0 + (y1 - y0) * t + sag * curve;
+            bridgeLights.push({ x: px, y: py, r: 1.5 });
+          }
+        };
+
+        // Cables principales
+        addCableLights(0, deckY - 6, tower1X, towerTopY, towerH * 0.35, 18);
+        addCableLights(tower1X, towerTopY, tower2X, towerTopY, towerH * 0.72, 34);
+        addCableLights(tower2X, towerTopY, W, deckY - 6, towerH * 0.35, 18);
+
+        // Luces a lo largo de la cubierta del puente
+        const deckSteps = Math.max(24, Math.floor(W / 24));
+        for (let i = 0; i <= deckSteps; i++) {
+          bridgeLights.push({
+            x: (i / deckSteps) * W,
+            y: deckY,
+            r: 1.8
+          });
+        }
+      }
+
+      // ============================================================
+      // 3. MUESTREO DE TEXTO A PARTÍCULAS
+      // ============================================================
+      function sampleTextPoints(text, centerX, centerY, fontSize, step = 4, weight = '700') {
+        textSampleCanvas.width = Math.ceil(W);
+        textSampleCanvas.height = Math.ceil(H);
+        textSampleCtx.clearRect(0, 0, W, H);
+
+        textSampleCtx.fillStyle = '#ffffff';
+        textSampleCtx.textAlign = 'center';
+        textSampleCtx.textBaseline = 'middle';
+        textSampleCtx.font = `${weight} ${fontSize}px 'Inter', sans-serif`;
+        textSampleCtx.fillText(text, centerX, centerY);
+
+        const img = textSampleCtx.getImageData(0, 0, textSampleCanvas.width, textSampleCanvas.height).data;
+        const pts = [];
+
+        for (let y = 0; y < textSampleCanvas.height; y += step) {
+          for (let x = 0; x < textSampleCanvas.width; x += step) {
+            const idx = (y * textSampleCanvas.width + x) * 4 + 3;
+            if (img[idx] > 140) {
+              pts.push({ x, y });
+            }
+          }
+        }
+        return pts;
+      }
+
+      function spawnCountdownNumber(numStr) {
+        // Convertir partículas previas en chispas que caen suavemente
+        releaseTextParticlesAsSparks();
+
+        const fontSize = Math.min(W * 0.48, horizonY * 0.62, 260);
+        const step = Math.max(5, Math.floor(fontSize / 26));
+        const pts = sampleTextPoints(numStr, W / 2, horizonY * 0.46, fontSize, step, '700');
+
+        pts.forEach(p => {
+          const isWhite = Math.random() < 0.25;
+          textParticles.push({
+            x: p.x + (Math.random() - 0.5) * 46,
+            y: p.y + (Math.random() - 0.5) * 46,
+            tx: p.x,
+            ty: p.y,
+            vx: 0,
+            vy: 0,
+            size: Math.random() * 1.9 + 1.4,
+            color: isWhite ? '#ffffff' : '#fcd34d',
+            alpha: 0,
+            phase: Math.random() * Math.PI * 2,
+            mode: 'countdown'
+          });
+        });
+
+        audio.playCountdownChime(Number(numStr));
+      }
+
+      function releaseTextParticlesAsSparks() {
+        for (let i = 0; i < textParticles.length; i++) {
+          const p = textParticles[i];
+          if (Math.random() < 0.55) {
+            sparks.push({
+              x: p.x,
+              y: p.y,
+              vx: (Math.random() - 0.5) * 2.6,
+              vy: (Math.random() - 0.7) * 2.4,
+              gravity: 0.045,
+              drag: 0.96,
+              alpha: 0.95,
+              decay: 0.015 + Math.random() * 0.02,
+              size: p.size * 0.9,
+              color: p.color,
+              trail: []
+            });
+          }
+        }
+        textParticles = [];
+      }
+
+      function reveal2027Text() {
+        textParticles = [];
+        const mainSize = Math.min(W * 0.27, horizonY * 0.34, 155);
+        const step = Math.max(4, Math.floor(mainSize / 26));
+        const pts = sampleTextPoints('2027', W / 2, horizonY * 0.38, mainSize, step, '700');
+
+        const palette = ['#fde68a', '#fbbf24', '#ffffff', '#67e8f9'];
+        pts.forEach(p => {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = 40 + Math.random() * Math.max(W, H) * 0.28;
+          const r = Math.random();
+          const color = r < 0.58 ? palette[0] : r < 0.78 ? palette[1] : r < 0.92 ? palette[2] : palette[3];
+          textParticles.push({
+            x: p.x + Math.cos(angle) * dist,
+            y: p.y + Math.sin(angle) * dist,
+            tx: p.x,
+            ty: p.y,
+            size: Math.random() * 1.6 + 1.15,
+            color,
+            alpha: 0,
+            phase: Math.random() * Math.PI * 2,
+            mode: 'final'
+          });
+        });
+
+        audio.playCelebrationChord();
+      }
+
+      function revealSubtitleText() {
+        const subSize = Math.min(W * 0.078, horizonY * 0.11, 46);
+        const step = Math.max(3, Math.floor(subSize / 12));
+        const offsetY = Math.min(horizonY * 0.18, 92);
+        const pts = sampleTextPoints('¡FELIZ AÑO NUEVO!', W / 2, horizonY * 0.38 + offsetY, subSize, step, '600');
+
+        pts.forEach(p => {
+          const angle = Math.random() * Math.PI * 2;
+          const dist = 25 + Math.random() * 140;
+          const isCyan = Math.random() < 0.32;
+          textParticles.push({
+            x: p.x + Math.cos(angle) * dist,
+            y: p.y + Math.sin(angle) * dist,
+            tx: p.x,
+            ty: p.y,
+            size: Math.random() * 1.3 + 1.0,
+            color: isCyan ? '#a5f3fc' : '#f8fafc',
+            alpha: 0,
+            phase: Math.random() * Math.PI * 2,
+            mode: 'final'
+          });
+        });
+      }
+
+      // ============================================================
+      // 4. COHETES Y FUEGOS ARTIFICIALES
+      // ============================================================
+      function launchRocket(startX, targetX, targetY, type = 'normal', palette = null, playSound = true) {
+        const pal = palette || PALETTES[Math.floor(Math.random() * PALETTES.length)];
+        const duration = type === 'willow' ? 1.18 : 0.72 + Math.random() * 0.32;
+        rockets.push({
+          startX,
+          startY: horizonY - 6,
+          x: startX,
+          y: horizonY - 6,
+          targetX,
+          targetY,
+          t: 0,
+          duration,
+          curveOffset: (Math.random() - 0.5) * (type === 'willow' ? 35 : 55),
+          type,
+          palette: pal,
+          trail: []
+        });
+
+        if (playSound) {
+          audio.playLaunch(duration, type === 'willow' ? 0.25 : 0.14);
+        }
+      }
+
+      function explodeFirework(x, y, type, palette) {
+        if (type === 'willow') {
+          // Gran lluvia dorada tipo sauce llorón
+          const count = 190;
+          for (let i = 0; i < count; i++) {
+            const angle = Math.random() * Math.PI * 2;
+            const speed = 1.6 + Math.random() * 5.8;
+            sparks.push({
+              x,
+              y,
+              vx: Math.cos(angle) * speed,
+              vy: Math.sin(angle) * speed - 0.6,
+              gravity: 0.052,
+              drag: 0.962,
+              alpha: 1,
+              decay: 0.0055 + Math.random() * 0.006,
+              size: Math.random() * 2.1 + 1.0,
+              color: Math.random() < 0.78 ? '#fcd34d' : '#ffffff',
+              trail: [],
+              maxTrail: 9,
+              flicker: true
+            });
+          }
+          flashAlpha = 0.28;
+          flashColor = '#fde68a';
+          audio.playExplosion(1.35);
+          audio.playCrackle(14, 1.8);
+          return;
+        }
+
+        // Fuego artificial colorido normal
+        const count = 88 + Math.floor(Math.random() * 35);
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.15;
+          const speed = 1.4 + Math.random() * 4.9;
+          const color = palette[Math.floor(Math.random() * palette.length)];
+          sparks.push({
+            x,
+            y,
+            vx: Math.cos(angle) * speed,
+            vy: Math.sin(angle) * speed,
+            gravity: 0.045,
+            drag: 0.965,
+            alpha: 1,
+            decay: 0.011 + Math.random() * 0.012,
+            size: Math.random() * 1.9 + 0.9,
+            color,
+            trail: [],
+            maxTrail: 6,
+            flicker: Math.random() < 0.35
+          });
+        }
+        flashAlpha = 0.14;
+        flashColor = palette[0];
+        audio.playExplosion(0.85 + Math.random() * 0.3);
+      }
+
+      // ============================================================
+      // 5. LÍNEA DE TIEMPO CINEMATOGRÁFICA
+      // ============================================================
+      function updateTimeline(dt) {
+        if (!started) return;
+        timelineTime += dt;
+
+        // Fase 1: Cuenta regresiva 3 - 2 - 1
+        if (timelineTime >= 0.25 && !eventFlags.c3) {
+          eventFlags.c3 = true;
+          spawnCountdownNumber('3');
+        }
+        if (timelineTime >= 1.35 && !eventFlags.c2) {
+          eventFlags.c2 = true;
+          spawnCountdownNumber('2');
+        }
+        if (timelineTime >= 2.45 && !eventFlags.c1) {
+          eventFlags.c1 = true;
+          spawnCountdownNumber('1');
+        }
+
+        // Fase 2: Lanzamiento del cohete central y gran lluvia dorada
+        if (timelineTime >= 3.55 && !eventFlags.mainLaunch) {
+          eventFlags.mainLaunch = true;
+          releaseTextParticlesAsSparks();
+          launchRocket(W * 0.5, W * 0.5, horizonY * 0.32, 'willow', PALETTES[0], true);
+        }
+
+        // Fase 3: Coreografía de fuegos artificiales de colores
+        if (timelineTime >= 5.5 && !eventFlags.wave1) {
+          eventFlags.wave1 = true;
+          launchRocket(W * 0.28, W * 0.25, horizonY * 0.38, 'normal', PALETTES[1], true);
+          launchRocket(W * 0.72, W * 0.75, horizonY * 0.35, 'normal', PALETTES[2], true);
+        }
+        if (timelineTime >= 6.45 && !eventFlags.wave2) {
+          eventFlags.wave2 = true;
+          launchRocket(W * 0.42, W * 0.38, horizonY * 0.28, 'normal', PALETTES[3], true);
+          launchRocket(W * 0.58, W * 0.62, horizonY * 0.3, 'normal', PALETTES[4], true);
+        }
+        if (timelineTime >= 7.35 && !eventFlags.wave3) {
+          eventFlags.wave3 = true;
+          launchRocket(W * 0.5, W * 0.5, horizonY * 0.25, 'normal', PALETTES[0], true);
+        }
+
+        // Fase 4: Revelación de "2027" y "¡FELIZ AÑO NUEVO!"
+        if (timelineTime >= 8.35 && !eventFlags.text2027) {
+          eventFlags.text2027 = true;
+          reveal2027Text();
+        }
+        if (timelineTime >= 9.4 && !eventFlags.textSub) {
+          eventFlags.textSub = true;
+          revealSubtitleText();
+          document.getElementById('tapHint').style.opacity = '1';
+        }
+
+        // Celebración continua en el fondo
+        if (timelineTime >= 10.6) {
+          ambientTimer -= dt;
+          if (ambientTimer <= 0) {
+            ambientTimer = 1.15 + Math.random() * 1.45;
+            const sx = W * (0.12 + Math.random() * 0.76);
+            const tx = sx + (Math.random() - 0.5) * W * 0.14;
+            const ty = horizonY * (0.16 + Math.random() * 0.34);
+            launchRocket(sx, tx, ty, 'normal', null, true);
+          }
+        }
+      }
+
+      // ============================================================
+      // 6. DIBUJO DEL CIELO, PUENTE Y REFLEJO EN EL AGUA
+      // ============================================================
+      function drawSkyAndScenery(nowSec) {
+        // Gradiente nocturno profundo
+        const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+        skyGrad.addColorStop(0, '#02040a');
+        skyGrad.addColorStop(0.58, '#060c1f');
+        skyGrad.addColorStop(1, '#0c1836');
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, W, horizonY);
+
+        // Destello breve en el cielo por explosiones grandes
+        if (flashAlpha > 0.005) {
+          ctx.save();
+          ctx.globalAlpha = flashAlpha;
+          ctx.fillStyle = flashColor;
+          ctx.fillRect(0, 0, W, horizonY);
+          ctx.restore();
+          flashAlpha *= 0.91;
+        }
+
+        // Estrellas parpadeantes
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          const twinkle = 0.45 + 0.55 * Math.sin(nowSec * s.speed + s.phase);
+          ctx.fillStyle = `rgba(226, 232, 240, ${twinkle.toFixed(2)})`;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Silueta de ciudad lejana
+        ctx.fillStyle = '#040814';
+        for (let i = 0; i < buildings.length; i++) {
+          const b = buildings[i];
+          ctx.fillRect(b.x, horizonY - b.h, b.w, b.h);
+          for (let j = 0; j < b.windows.length; j++) {
+            const win = b.windows[j];
+            ctx.fillStyle = win.color;
+            ctx.fillRect(b.x + win.wx, horizonY - b.h + win.wy, 2.2, 3.2);
+          }
+          ctx.fillStyle = '#040814';
+        }
+
+        // Puente colgante en el horizonte
+        const deckY = horizonY - Math.max(12, H * 0.025);
+        const tower1X = W * 0.26;
+        const tower2X = W * 0.74;
+        const towerH = Math.min(130, Math.max(62, H * 0.15));
+        const towerTopY = deckY - towerH;
+
+        ctx.strokeStyle = '#0a1226';
+        ctx.fillStyle = '#050a18';
+        // Cubierta
+        ctx.fillRect(0, deckY, W, 5);
+        // Torres principales
+        const tw = Math.max(6, Math.min(12, W * 0.012));
+        ctx.fillRect(tower1X - tw / 2, towerTopY, tw, horizonY - towerTopY);
+        ctx.fillRect(tower2X - tw / 2, towerTopY, tw, horizonY - towerTopY);
+        // Vigas transversales de las torres
+        ctx.fillRect(tower1X - tw * 0.9, towerTopY + towerH * 0.22, tw * 1.8, 3);
+        ctx.fillRect(tower2X - tw * 0.9, towerTopY + towerH * 0.22, tw * 1.8, 3);
+
+        // Luces doradas del puente
+        for (let i = 0; i < bridgeLights.length; i++) {
+          const l = bridgeLights[i];
+          ctx.fillStyle = 'rgba(253, 224, 71, 0.9)';
+          ctx.beginPath();
+          ctx.arc(l.x, l.y, l.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+      }
+
+      function drawWaterReflection(nowSec) {
+        // Copiar el cielo actual al canvas de reflejo
+        reflectCtx.clearRect(0, 0, reflectCanvas.width, reflectCanvas.height);
+        reflectCtx.drawImage(
+          canvas,
+          0, 0, W * DPR, horizonY * DPR,
+          0, 0, reflectCanvas.width, reflectCanvas.height
+        );
+
+        // Fondo oscuro del río/agua
+        const waterGrad = ctx.createLinearGradient(0, horizonY, 0, H);
+        waterGrad.addColorStop(0, '#071128');
+        waterGrad.addColorStop(0.5, '#040a18');
+        waterGrad.addColorStop(1, '#02040a');
+        ctx.fillStyle = waterGrad;
+        ctx.fillRect(0, horizonY, W, waterH);
+
+        // Reflejo invertido con franjas ondulantes sutiles
+        const sliceH = 3;
+        const srcW = reflectCanvas.width;
+        const srcH = reflectCanvas.height;
+
+        ctx.save();
+        for (let y = 0; y < waterH; y += sliceH) {
+          const ratio = y / waterH;
+          const wave = Math.sin(y * 0.14 + nowSec * 2.8) * (1.5 + ratio * 5.2);
+          const sy = Math.max(0, srcH - Math.floor((ratio * srcH) * 0.95) - 2);
+          const sh = Math.max(1, Math.ceil((sliceH / waterH) * srcH * 0.95));
+
+          ctx.globalAlpha = Math.max(0.06, 0.38 * (1 - ratio * 0.85));
+          ctx.drawImage(
+            reflectCanvas,
+            0, sy, srcW, sh,
+            wave, horizonY + y, W, sliceH + 0.5
+          );
+        }
+        ctx.restore();
+
+        // Línea sutil brillante en el horizonte
+        const lineGrad = ctx.createLinearGradient(0, horizonY, W, horizonY);
+        lineGrad.addColorStop(0, 'rgba(251,191,36,0.02)');
+        lineGrad.addColorStop(0.5, 'rgba(251,191,36,0.22)');
+        lineGrad.addColorStop(1, 'rgba(251,191,36,0.02)');
+        ctx.fillStyle = lineGrad;
+        ctx.fillRect(0, horizonY, W, 1.5);
+      }
+
+      // ============================================================
+      // 7. BUCLE PRINCIPAL DE ANIMACIÓN (60 FPS)
+      // ============================================================
+      function updateAndDraw(nowMs) {
+        if (!lastFrameTime) lastFrameTime = nowMs;
+        const dt = Math.min(0.05, (nowMs - lastFrameTime) / 1000);
+        lastFrameTime = nowMs;
+        const nowSec = nowMs * 0.001;
+
+        updateTimeline(dt);
+        drawSkyAndScenery(nowSec);
+
+        // Actualizar y dibujar cohetes
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const r = rockets[i];
+          r.t += dt / r.duration;
+          const ease = 1 - Math.pow(1 - Math.min(1, r.t), 2.1);
+
+          const nextX = r.startX + (r.targetX - r.startX) * ease + Math.sin(r.t * Math.PI) * r.curveOffset;
+          const nextY = r.startY + (r.targetY - r.startY) * ease;
+          r.trail.push({ x: r.x, y: r.y });
+          if (r.trail.length > 12) r.trail.shift();
+          r.x = nextX;
+          r.y = nextY;
+
+          // Estela del cohete
+          ctx.save();
+          ctx.lineCap = 'round';
+          for (let j = 1; j < r.trail.length; j++) {
+            const a = j / r.trail.length;
+            ctx.strokeStyle = `rgba(253, 224, 71, ${(a * 0.72).toFixed(2)})`;
+            ctx.lineWidth = a * 2.6;
+            ctx.beginPath();
+            ctx.moveTo(r.trail[j - 1].x, r.trail[j - 1].y);
+            ctx.lineTo(r.trail[j].x, r.trail[j].y);
+            ctx.stroke();
+          }
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath();
+          ctx.arc(r.x, r.y, 2.4, 0, Math.PI * 2);
+          ctx.fill();
+          ctx.restore();
+
+          if (r.t >= 1) {
+            explodeFirework(r.targetX, r.targetY, r.type, r.palette);
+            rockets.splice(i, 1);
+          }
+        }
+
+        // Actualizar y dibujar chispas
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = sparks.length - 1; i >= 0; i--) {
+          const s = sparks[i];
+          s.trail.push({ x: s.x, y: s.y });
+          if (s.trail.length > (s.maxTrail || 5)) s.trail.shift();
+
+          s.vx *= s.drag;
+          s.vy = s.vy * s.drag + s.gravity;
+          s.x += s.vx;
+          s.y += s.vy;
+          s.alpha -= s.decay;
+
+          if (s.alpha <= 0.01 || s.y > horizonY + 8) {
+            sparks.splice(i, 1);
+            continue;
+          }
+
+          const flick = s.flicker ? (0.65 + 0.35 * Math.random()) : 1;
+          ctx.globalAlpha = Math.max(0, s.alpha * flick);
+
+          if (s.trail.length > 1) {
+            ctx.strokeStyle = s.color;
+            ctx.lineWidth = s.size * 0.75;
+            ctx.beginPath();
+            ctx.moveTo(s.trail[0].x, s.trail[0].y);
+            for (let j = 1; j < s.trail.length; j++) {
+              ctx.lineTo(s.trail[j].x, s.trail[j].y);
+            }
+            ctx.stroke();
+          }
+
+          ctx.fillStyle = s.color;
+          ctx.beginPath();
+          ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Actualizar y dibujar partículas de texto ("3,2,1", "2027", "¡FELIZ AÑO NUEVO!")
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+        for (let i = 0; i < textParticles.length; i++) {
+          const p = textParticles[i];
+          const ease = p.mode === 'countdown' ? 0.16 : 0.068;
+          p.x += (p.tx - p.x) * ease;
+          p.y += (p.ty - p.y) * ease;
+          p.alpha = Math.min(1, p.alpha + (p.mode === 'countdown' ? 0.09 : 0.032));
+
+          const shimmer = 0.78 + 0.22 * Math.sin(nowSec * 4.2 + p.phase);
+          ctx.globalAlpha = p.alpha * shimmer;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+
+        // Dibujar reflejo en tiempo real sobre el agua
+        drawWaterReflection(nowSec);
+
+        requestAnimationFrame(updateAndDraw);
+      }
+
+      // ============================================================
+      // 8. INTERACCIÓN Y CONTROLES
+      // ============================================================
+      function startShow() {
+        audio.init();
+        started = true;
+        timelineTime = 0;
+        eventFlags = {};
+        rockets = [];
+        sparks = [];
+        textParticles = [];
+        ambientTimer = 0.9;
+
+        const overlay = document.getElementById('startOverlay');
+        overlay.style.opacity = '0';
+        overlay.style.pointerEvents = 'none';
+
+        const hud = document.getElementById('hudControls');
+        hud.style.opacity = '1';
+        hud.style.pointerEvents = 'auto';
+
+        document.getElementById('tapHint').style.opacity = '0';
+      }
+
+      function handleSkyTap(clientX, clientY) {
+        if (!started) return;
+        const targetX = clientX;
+        const targetY = Math.min(clientY, horizonY * 0.78);
+        const startX = W * 0.15 + Math.random() * W * 0.7;
+        launchRocket(startX, targetX, Math.max(36, targetY), 'normal', null, true);
+      }
+
+      document.getElementById('startBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        startShow();
+      });
+
+      document.getElementById('replayBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        startShow();
+      });
+
+      document.getElementById('muteBtn').addEventListener('click', (e) => {
+        e.stopPropagation();
+        audio.init();
+        const nextMuted = !audio.muted;
+        audio.setMuted(nextMuted);
+        document.getElementById('iconSoundOn').classList.toggle('hidden', nextMuted);
+        document.getElementById('iconSoundOff').classList.toggle('hidden', !nextMuted);
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        handleSkyTap(e.clientX, e.clientY);
+      });
+
+      window.addEventListener('resize', resize);
+
+      window.onload = function () {
+        resize();
+        requestAnimationFrame(updateAndDraw);
+      };
+    })();
+  </script>
+</body>
+</html>
